@@ -4,6 +4,8 @@ A Python network monitoring tool for Linux that tracks host availability, latenc
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
+![Dashboard charts and history](docs/screenshots/dashboard-charts.png)
+
 ## Features
 
 - Monitors multiple hosts in parallel (thread pool) every 5 seconds
