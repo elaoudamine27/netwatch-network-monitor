@@ -68,7 +68,8 @@ status_cols = st.columns(len(summary))
 for col, (host, row) in zip(status_cols, summary.iterrows()):
     icon = "🟢" if row["status"] == "ONLINE" else "🔴"
     latency = "-" if row["last_latency_ms"] != row["last_latency_ms"] else f"{row['last_latency_ms']:.0f} ms"
-    col.metric(f"{icon} {host}", row["status"], latency, delta_color="off")
+    col.metric(f"{icon} {host}", row["status"])
+    col.caption(f"Last latency: {latency}")
 
 st.dataframe(
     summary.round(1).rename(columns={
