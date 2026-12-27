@@ -41,12 +41,30 @@ def availability(df):
     return df.groupby("host")["online"].mean() * 100
 
 
+def latency_wide(df):
+    """Latency per host as columns, one row per check round (NaN when offline)."""
+    return df.groupby(["timestamp", "host"])["latency_ms"].mean().unstack("host")
+
+
+def break_gaps(wide, max_gap="30s"):
+    """Add an empty row before each long gap so charts break the line there."""
+    wide = wide.sort_index()
+    if len(wide) < 2:
+        return wide
+    jumps = wide.index.to_series().diff() > pd.Timedelta(max_gap)
+    starts = wide.index[jumps.to_numpy()]
+    if len(starts) == 0:
+        return wide
+    return wide.reindex(wide.index.union(starts - pd.Timedelta(seconds=1)))
+
+
 def plot_latency(df, out_path):
+    wide = break_gaps(latency_wide(df))
     fig, ax = plt.subplots(figsize=(11, 5))
-    for host, group in df.groupby("host"):
-        if group["latency_ms"].notna().any():
-            ax.plot(group["timestamp"], group["latency_ms"],
-                    marker="o", markersize=3, linewidth=1, label=host)
+    for host in wide.columns:
+        if wide[host].notna().any():
+            ax.plot(wide.index, wide[host], marker="o", markersize=3,
+                    linewidth=1, label=host)
     ax.set_title("Latency over time")
     ax.set_xlabel("Time")
     ax.set_ylabel("Latency (ms)")
@@ -118,3 +136,21 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def host_summary(df):
+    """One row per host: latest status, latency, loss and uptime."""
+    df = df.sort_values("timestamp")
+    grouped = df.groupby("host")
+    latest = grouped.tail(1).set_index("host")
+    uptime = grouped["online"].mean() * 100
+    return pd.DataFrame(
+        {
+            "status": latest["status"],
+            "last_latency_ms": latest["latency_ms"],
+            "avg_latency_ms": grouped["latency_ms"].mean(),
+            "packet_loss_pct": 100 - uptime,
+            "uptime_pct": uptime,
+            "checks": grouped.size(),
+        }
+    )
