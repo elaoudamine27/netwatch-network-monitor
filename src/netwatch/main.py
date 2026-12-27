@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from .config import load_hosts
+from .logger import CsvLogger
 from .monitor import ping_host
 from .statistics import HostStats
 
@@ -46,16 +47,20 @@ def print_summary(hosts, stats):
 def main():
     hosts = load_hosts()
     stats = {h["name"]: HostStats() for h in hosts}
-    print(f"NetWatch monitoring {len(hosts)} hosts every {INTERVAL}s. Ctrl+C to stop.\n")
+    logger = CsvLogger()
+    print(f"NetWatch monitoring {len(hosts)} hosts every {INTERVAL}s. Ctrl+C to stop.")
+    print(f"Logging to {logger.path}\n")
 
     try:
         with ThreadPoolExecutor(max_workers=len(hosts)) as pool:
             while True:
                 started = time.monotonic()
-                now = datetime.now().strftime("%H:%M:%S")
+                now = datetime.now()
+                label = now.strftime("%H:%M:%S")
                 for host, online, latency in pool.map(check_host, hosts):
                     stats[host["name"]].record(online, latency)
-                    print(format_line(now, host["name"], online, latency))
+                    logger.log(now, host["name"], host["address"], online, latency)
+                    print(format_line(label, host["name"], online, latency))
                 print()
                 elapsed = time.monotonic() - started
                 time.sleep(max(0, INTERVAL - elapsed))
