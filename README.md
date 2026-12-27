@@ -118,8 +118,8 @@ The suite covers reachable, unreachable, timed-out and unparseable ping results 
 
 ## Lessons learned
 
-- **A reply does not prove the target answered.** With a TUN-mode proxy running (Clash), an address that can never respond (`192.0.2.1`) appeared ONLINE with a 1 ms latency, because the local proxy answered the ICMP packets. Monitoring through a VPN or proxy measures the proxy.
-- **Compare hosts to locate a fault.** During a test outage, the internet hosts failed for about 35 seconds while the local router failed once. That points to the path beyond the router, not the local link.
+- **A reply does not prove the target answered.** With a TUN-mode proxy running (Clash), an address that can never respond (`192.0.2.1`) appeared ONLINE with a 1 ms latency, most likely because the local proxy answered the ICMP packets itself. Monitoring through a VPN or proxy can measure the proxy rather than the target.
+- **Compare hosts to locate a fault.** During a test outage, the internet hosts failed for about 35 seconds while the local router failed once. That suggests the problem was upstream of the router (the exact cause was not confirmed).
 - **Configuration goes stale.** The gateway address saved in the config was from a different network, so the router check reported 100% loss. It was correct, because that address no longer existed.
 - **Charts must not invent data.** Joining the last point before a gap to the first point after it draws a latency trend that was never measured, so gaps are broken explicitly.
 
