@@ -4,3 +4,4 @@ __pycache__/
 data/*.csv
 logs/*.log
 .env
+config/hosts.json
